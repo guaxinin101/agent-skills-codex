@@ -69,6 +69,15 @@ from unittest.mock import patch
 with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', CODEX_HOME=tmp):
     setup = runpy.run_path(str(installer))
     assert setup['VERSION'] == package['version']
+    runtime = Path(tmp) / 'runtime'
+    chrome = runtime / 'browser/chrome-headless-shell/linux-test/chrome-headless-shell-linux64'
+    chrome.mkdir(parents=True)
+    original = setup['digest'](runtime, runtime=True)
+    (chrome / 'chrome_debug.log').write_text('log')
+    assert setup['digest'](runtime, runtime=True) == original
+    assert setup['digest'](runtime) != original
+    (chrome / 'custom').touch()
+    assert setup['digest'](runtime, runtime=True) != original
     dest = Path(tmp) / 'agents'
     dest.mkdir()
     state = {'agents': {}}

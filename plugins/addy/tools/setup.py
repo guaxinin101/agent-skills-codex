@@ -30,11 +30,15 @@ def require(ok, message):
         raise SystemExit(message)
 
 
-def digest(root):
+def digest(root, *, runtime=False):
     result = hashlib.sha256()
     for path in sorted(root.rglob("*")):
         if path.is_symlink():
             content = b"link:" + os.fsencode(os.readlink(path))
+        elif runtime and path.relative_to(root).match(
+                "browser/chrome-headless-shell/*/chrome-headless-shell-linux64/chrome_debug.log"):
+            # ChromeDriver pode criar este log ao iniciar o navegador.
+            continue
         elif path.is_file():
             content = path.read_bytes()
         else:
@@ -112,7 +116,7 @@ def remove(state, plugin, market, config):
         elif path.exists() or path.is_symlink():
             print("Preservado:", path)
     if state.get("runtime") and RUNTIME.exists():
-        if not RUNTIME.is_symlink() and digest(RUNTIME) == state["runtime"]:
+        if not RUNTIME.is_symlink() and digest(RUNTIME, runtime=True) == state["runtime"]:
             shutil.rmtree(RUNTIME)
         else:
             print("Preservado:", RUNTIME)
@@ -213,7 +217,7 @@ def main():
         require(not diagnostic or path.is_file(), f"Persona ausente: {path}")
     require(not RUNTIME.is_symlink(), "Link preservado: " + str(RUNTIME))
     if RUNTIME.exists():
-        require(state.get("runtime") == digest(RUNTIME),
+        require(state.get("runtime") == digest(RUNTIME, runtime=True),
                 f"Ferramentas alteradas. Arquive {RUNTIME} e repita install.")
     elif diagnostic:
         sys.exit("Ferramentas ausentes. Execute install.")
@@ -223,11 +227,11 @@ def main():
             stage = Path(tmp) / "tools"
             subprocess.run(["bash", source / "tools/browser", stage], check=True)
             check_runtime(stage)
-            state["runtime"] = digest(stage)
+            state["runtime"] = digest(stage, runtime=True)
             stage.rename(RUNTIME)
             save(state)
     if not diagnostic:
-        if not plugin or plugin["version"] != VERSION:
+        if not plugin or plugin["version"] != VERSION or digest(root) != digest(source):
             result = cli("plugin", "add", PLUGIN)
             root = Path(result["installedPath"])
         require(digest(root) == digest(source), "Cache divergente. Confira codex plugin list.")
