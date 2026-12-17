@@ -1,0 +1,9 @@
+{
+  "name": "agent-skills-codex",
+  "version": "1.1.0",
+  "private": true,
+  "license": "MIT",
+  "bin": {"agent-skills-codex": "plugins/addy/tools/setup.py"},
+  "files": ["plugins/addy/tools/setup.py"],
+  "engines": {"node": ">=24"}
+}

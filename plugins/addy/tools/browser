@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
 [[ $(uname -sm) == "Linux x86_64" ]] || { echo 'Requer Linux x86_64' >&2; exit 1; }
-base="$HOME/.local/share/addy-codex/1"
+base="${1:?Use setup.py}"
 mkdir -p "$base"
 cp package*.json "$base/"
 cd "$base"

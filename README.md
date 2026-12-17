@@ -1,19 +1,64 @@
 # Addy para Codex
 
-Marketplace independente com dez fluxos em português, 26 skills originais de engenharia, cinco personas e integração Chrome DevTools MCP. Tudo que vem do Agent Skills está versionado aqui. A execução dispensa o plugin anterior e o checkout do upstream. Projeto comunitário sem afiliação oficial.
+Dez fluxos em português para especificar, construir, revisar e auditar software com o Codex. Marketplace comunitário independente, sem afiliação oficial.
 
-## Instalação
+## Instalação completa com NPX
 
-Testado com Codex CLI 0.177.4 em Linux x86_64. Use Git, Python 3.11+ e Bash. Revise as instruções e os comandos do plugin antes de ativá-lo. Evite manter duas instalações com as mesmas personas ou servidor MCP.
+```bash
+npx github:guaxinin101/agent-skills-codex
+```
+
+O NPX baixa do GitHub e executa o binário declarado em `package.json`. Não há publicação no registro npm. Confira a origem antes de aceitar a instalação. Execute como usuário normal em um diretório confiável.
+
+**Requisitos** — Linux x86_64 com bibliotecas do Chrome e sandbox funcional, Bash, Git, Python 3.11+, Node.js 24+, npm com npx e Codex CLI com suporte a plugins e saída JSON. Referência de teste em Linux com CLI 0.177.4 e Node 24. O instalador detecta plataforma e versões, recusa plataformas sem os binários previstos e precisa de rede para GitHub, npm e Chrome for Testing. Não instala pacotes do sistema. É preciso autenticar o Codex para conversar.
+
+**Componentes** — Os três métodos usam o mesmo [instalador](plugins/addy/tools/setup.py). Depois de concluir a configuração e abrir uma nova sessão, você terá os seguintes componentes.
+
+- Marketplace `agent-skills-codex` e plugin `addy` com 37 skills, incluindo 26 originais, dez fluxos e setup.
+- Cinco personas em `agents` na raiz do Codex. São `code-reviewer`, `security-auditor`, `test-engineer`, `accessibility-auditor` e `web-performance-auditor`.
+- Chrome Headless Shell e ChromeDriver 159.0.8154.6, servidor MCP chrome-devtools 1.16.0 com perfil isolado, axe 4.13.0 e pa11y 9.1.1. Usa `npm ci --ignore-scripts` com lock, sem alterar PATH global nem aprovações.
+- O Codex gerencia o cache do plugin. As ferramentas e o recibo ficam em `addy-tools` dentro de `CODEX_HOME` (padrão `~/.codex`). Use o mesmo ambiente ao iniciar o Codex. Para separar instalações, use raízes diferentes.
+
+## Alternativas
+
+### Bash com curl
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/main/install.sh | bash
+```
+
+O comando executa código remoto e segue main. Para fixar a versão e inspecionar os dois scripts em uma pasta vazia, use os comandos abaixo. O segundo comando de execução usa diretamente a cópia inspecionada. Escolha apenas uma forma de execução.
+
+```bash
+base=https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/v1.1.0
+curl -fsSL "$base/install.sh" -o install.sh
+curl -fsSL "$base/plugins/addy/tools/setup.py" -o setup.py
+less install.sh setup.py
+ADDY_REF=v1.1.0 bash install.sh
+# Ou, sem baixar novamente o Python
+ADDY_REF=v1.1.0 python3 setup.py
+```
+
+Com NPX, fixe também a referência do marketplace com `ADDY_REF=v1.1.0 npx github:guaxinin101/agent-skills-codex#v1.1.0`. A atualização respeita a referência já configurada. Para experimentar outra revisão, use um novo CODEX_HOME.
+
+### Marketplace do Codex e setup
 
 ```bash
 codex plugin marketplace add https://github.com/guaxinin101/agent-skills-codex.git --ref main
 codex plugin add addy@agent-skills-codex
-codex plugin list
-codex mcp list
 ```
 
-Abra uma sessão nova. O catálogo contém, por exemplo, `$addy:addy-plan`. Use o nome qualificado mostrado pelo Codex. A seleção de um nome curto antigo como `$addy-plan` pode variar entre clientes.
+Abra uma sessão nova e peça **`$addy:setup instale os componentes do Addy`**. Autorize a instalação se o cliente solicitar. O manifesto declara [onboardingSkill](https://developers.openai.com/plugins/build/plugins#add-an-onboarding-skill). Se o cliente oferecer a ação de configuração, ela chama a mesma skill. O CLI registra a skill, mas os comandos acima sozinhos não executam a configuração. Até concluir o setup o MCP pode falhar ao iniciar. Sem terminal no cliente, execute o comando NPX. A oferta automática no Orca não foi verificada.
+
+## Diagnóstico e uso
+
+```bash
+npx github:guaxinin101/agent-skills-codex doctor
+codex plugin list -m agent-skills-codex
+codex mcp get chrome-devtools
+```
+
+`check` equivale a `doctor`. O diagnóstico confere arquivos, registro MCP, personas e versões dos executáveis. Para verificar uma sessão real, peça “Use chrome-devtools para listar as páginas” e confira a resposta da ferramenta. Use nomes qualificados do catálogo.
 
 | Invocação | Resultado esperado |
 |---|---|
@@ -30,39 +75,33 @@ Abra uma sessão nova. O catálogo contém, por exemplo, `$addy:addy-plan`. Use 
 
 O plugin lê os originais em blocos numerados com Python. Os caminhos de referências partem da skill ou da persona indicada. As instruções são interpretadas pelo modelo. Confira resultados e permissões antes de aprovar ações.
 
-## Componentes adicionais
+Ship, a11y e webperf pedem delegação automática em contexto novo quando chamados explicitamente. Escreva “sem delegar” para vetar. Sem tipos nativos, o fluxo pode tentar agentes genéricos. Sem permissão ou retorno, a sessão principal relata a limitação e aplica as instruções localmente. Os agentes compartilham arquivos e o isolamento depende do ambiente.
 
-Use o caminho **Installed plugin root** informado por `codex plugin add` como P. Para a versão 1.0.0, na instalação padrão do CLI testado, os comandos são estes.
-
-```bash
-P="${CODEX_HOME:-$HOME/.codex}/plugins/cache/agent-skills-codex/addy/1.0.0"
-bash "$P/tools/personas" install
-bash "$P/tools/browser"
-```
-
-- **Personas**. O CLI testado não registrou os TOMLs internos como tipos nativos. O primeiro script copia as cinco definições para o diretório agents do Codex e recusa conflitos. Sem essa etapa o plugin pede agentes genéricos com as mesmas instruções. Ship, a11y e webperf pedem delegação automática em contexto novo quando chamados explicitamente. Escreva “sem delegar” para vetar. Sem suporte, permissão ou retorno, a análise passa à sessão principal com ressalva. Contextos compartilham arquivos. A instrução de somente leitura depende das restrições do ambiente.
-- **Navegador**. O plugin registra chrome-devtools, mas o servidor falha ao iniciar até instalar suas dependências. O segundo script exige Node.js 24, npm, rede e bibliotecas do Chrome em Linux x86_64. Executa npm ci sem scripts de instalação e baixa Chrome Headless Shell e ChromeDriver 159.0.8154.6 em `~/.local/share/addy-codex/1`. Usa perfil isolado, sem telemetria do MCP ou consulta CrUX. Não altera seu PATH. As versões fixadas exigem revisão periódica. Use apenas alvos autorizados.
-- **Permissões**. Abra nova sessão após instalar. O modo não interativo pode recusar navegação por falta de aprovação. Testes de laboratório dependem da página e da máquina. Sem medidas, trate os achados como potenciais. Auditoria automática não comprova conformidade WCAG.
-
-Para executar os dois motores em uma URL local autorizada, defina URL e rode o comando abaixo. Confira se ambos indicam completed. O gate axe requer o array bruto gerado por axe, sem o relatório combinado.
+Para auditar uma URL local autorizada, defina URL e use o caminho registrado pelo instalador.
 
 ```bash
+P=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["root"])' "${CODEX_HOME:-$HOME/.codex}/addy-tools/install.json")
 PATH="$P/tools/audit-bin:$PATH" bash "$P/skills/accessibility-engineering/scripts/audit-a11y.sh" url "$URL" --json
 bash "$P/tools/run" axe "$URL" --dir "$PWD" --save axe.json
 node "$P/skills/constraint-driven-development/scripts/quality-gate.mjs" axe "$PWD/axe.json"
 ```
 
+Confira se ambos os motores indicam completed. O gate requer o array bruto de axe. O modo não interativo pode recusar navegação. Medidas de laboratório dependem da página e do equipamento. Auditoria automática não comprova conformidade WCAG.
+
 ## Atualização e remoção
 
-Depois de encerrar trabalhos que usam a versão antiga, faça backup de personalizações. Se instalou os TOMLs, execute `bash "$P/tools/personas" remove` com o P antigo. O script exige que os cinco arquivos coincidam. Se editados, compare manualmente. Para atualizar, execute os comandos abaixo e repita as etapas adicionais com o novo P.
+Encerre sessões que usam a instalação e faça backup das personalizações. Escolha a ação desejada.
 
 ```bash
-codex plugin marketplace upgrade agent-skills-codex
-codex plugin remove addy@agent-skills-codex
-codex plugin add addy@agent-skills-codex
+npx github:guaxinin101/agent-skills-codex update
+npx github:guaxinin101/agent-skills-codex uninstall
 ```
 
-Para desinstalar, remova os TOMLs como acima, execute `codex plugin remove addy@agent-skills-codex` e `codex plugin marketplace remove agent-skills-codex`. Arquive separadamente a pasta do navegador. O CLI não gerencia os arquivos adicionais.
+No Bash, use `curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/main/install.sh | bash -s -- doctor`. Troque doctor por install, check, update ou uninstall. Para a versão fixada, passe a ação a `ADDY_REF=v1.1.0 bash install.sh`.
+
+- A atualização usa o marketplace configurado e aceita o cache original da 1.0.0. Personas preexistentes idênticas são reutilizadas. O navegador antigo em `~/.local/share/addy-codex/1` e lançadores pessoais continuam disponíveis. Revise usos compartilhados antes de arquivá-los.
+- A remoção desinstala o plugin e apaga ferramentas e personas criadas com recibo se ainda coincidirem. Preserva componentes preexistentes, arquivos personalizados de personas e ferramentas, além de marketplaces adicionados manualmente ou compartilhados. Para retirar um catálogo manual sem outros usuários, execute `codex plugin marketplace remove agent-skills-codex`.
+- Se houver conflito, compare o caminho indicado com a distribuição e arquive suas mudanças fora do cache. Verifique configurações locais, plugins duplicados e servidores globais de mesmo nome. O instalador pode interromper a operação para preservar alterações. Em falha de rede ou dependência, corrija a causa, repita a instalação e rode doctor. Evite operações simultâneas sobre a mesma raiz.
 
 ## Proveniência e manutenção
 

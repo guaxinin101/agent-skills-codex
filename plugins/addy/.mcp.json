@@ -2,7 +2,8 @@
   "mcpServers": {
     "chrome-devtools": {
       "command": "bash",
-      "args": ["-c", "exec bash \"$HOME/.local/share/addy-codex/1/run\" chrome-devtools-mcp"]
+      "env_vars": ["CODEX_HOME"],
+      "args": ["-c", "exec bash \"${CODEX_HOME:-$HOME/.codex}/addy-tools/1.1.0/run\" chrome-devtools-mcp"]
     }
   }
 }

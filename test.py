@@ -46,4 +46,43 @@ deps = json.loads((p / 'tools/package.json').read_text())['dependencies']
 for tool, var in [('@axe-core/cli', 'AXE_VERSION'), ('pa11y', 'PA11Y_VERSION')]:
     assert f'{var}="{deps[tool]}"' in audit
     assert f'{tool}@{deps[tool]}' in (p / 'tools/audit-bin/npx').read_text()
+
+# Os três pontos de entrada devem executar a mesma implementação.
+package = json.loads((root / 'package.json').read_text())
+assert package['private'] and package['version'] == meta['version'] == '1.1.0'
+installer = root / package['bin']['agent-skills-codex']
+assert installer == p / 'tools/setup.py' and installer.stat().st_mode & 0o111
+assert package['bin']['agent-skills-codex'] in (root / 'install.sh').read_text()
+subprocess.run(['bash', '-n', root / 'install.sh'], check=True)
+onboarding = meta['extensions']['com.openai']['onboardingSkill']
+assert p / onboarding == skills / 'setup/SKILL.md'
+assert len(list(skills.glob('*/SKILL.md'))) == 37
+mcp = json.loads((p / '.mcp.json').read_text())['mcpServers']['chrome-devtools']
+assert 'CODEX_HOME' in mcp['env_vars']
+for path in [p / '.mcp.json', p / 'tools/run', p / 'tools/audit-bin/npx']:
+    assert 'addy-tools/' + package['version'] in path.read_text()
+
+import runpy
+import tempfile
+from unittest.mock import patch
+
+with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', CODEX_HOME=tmp):
+    setup = runpy.run_path(str(installer))
+    assert setup['VERSION'] == package['version']
+    dest = Path(tmp) / 'agents'
+    dest.mkdir()
+    state = {'agents': {}}
+    for role in roles:
+        (dest / role.name).write_bytes(role.read_bytes())
+        state['agents'][role.name] = setup['checksum'](role)
+    (dest / roles[0].name).write_text('custom')
+    (dest / roles[1].name).unlink()
+    (dest / roles[1].name).symlink_to(roles[1])
+    (dest / 'other.toml').write_text('other')
+    for _ in range(2):
+        setup['remove'](state, None, None, {})
+    assert (dest / roles[0].name).read_text() == 'custom'
+    assert (dest / roles[1].name).is_symlink()
+    assert (dest / 'other.toml').read_text() == 'other'
+    assert len(list(dest.iterdir())) == 3
 print('OK')

@@ -6,4 +6,4 @@ case "$1 $2" in
   *) echo 'Unsupported audit command or version' >&2; exit 1 ;;
 esac
 shift 2
-exec bash "$HOME/.local/share/addy-codex/1/run" "$tool" "$@"
+exec bash "${CODEX_HOME:-$HOME/.codex}/addy-tools/1.1.0/run" "$tool" "$@"
