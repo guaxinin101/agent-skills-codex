@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@axe-core/cli": "4.13.0",
+    "chrome-devtools-mcp": "1.16.0",
+    "pa11y": "9.1.1"
+  }
+}

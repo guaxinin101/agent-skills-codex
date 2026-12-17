@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+case "$1 $2" in
+  "--yes @axe-core/cli@4.13.0") tool=axe ;;
+  "--yes pa11y@9.1.1") tool=pa11y ;;
+  *) echo 'Unsupported audit command or version' >&2; exit 1 ;;
+esac
+shift 2
+exec bash "$HOME/.local/share/addy-codex/1/run" "$tool" "$@"

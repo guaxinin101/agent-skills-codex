@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eu
+base="$HOME/.local/share/addy-codex/1"
+chrome="$base/browser/chrome-headless-shell/linux-159.0.8154.6/chrome-headless-shell-linux64/chrome-headless-shell"
+driver="$base/browser/chromedriver/linux-159.0.8154.6/chromedriver-linux64/chromedriver"
+bin="$base/node_modules/.bin"
+case "$1" in
+  chrome-devtools-mcp)
+    exec "$bin/chrome-devtools-mcp" --headless --isolated --no-usage-statistics --no-performance-crux --executablePath="$chrome" ;;
+  axe) shift; exec "$bin/axe" --chrome-path "$chrome" --chromedriver-path "$driver" "$@" ;;
+  pa11y) shift; export PUPPETEER_EXECUTABLE_PATH="$chrome"; exec "$bin/pa11y" "$@" ;;
+  *) exit 2 ;;
+esac

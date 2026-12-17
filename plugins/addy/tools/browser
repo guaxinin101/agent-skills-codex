@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+[[ $(uname -sm) == "Linux x86_64" ]] || { echo 'Requer Linux x86_64' >&2; exit 1; }
+base="$HOME/.local/share/addy-codex/1"
+mkdir -p "$base"
+cp package*.json "$base/"
+cd "$base"
+npm ci --ignore-scripts --no-audit --no-fund
+for app in chrome-headless-shell chromedriver; do
+  node_modules/.bin/browsers install "$app@159.0.8154.6" --path "$base/browser"
+done
+cp "$OLDPWD/run" .

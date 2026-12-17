@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../agents"
+dest="${CODEX_HOME:-$HOME/.codex}/agents"
+case ${1:-} in
+ install)
+   mkdir -p "$dest"
+   for f in *.toml; do
+     if [[ -e "$dest/$f" || -L "$dest/$f" ]]; then
+       echo "Conflito: $dest/$f" >&2
+       exit 1
+     fi
+   done
+   for f in *.toml; do
+     (set -C; cat "$f" > "$dest/$f")
+   done ;;
+ remove)
+   for f in *.toml; do
+     [[ ! -L "$dest/$f" ]] && cmp "$f" "$dest/$f" || exit 1
+   done
+   for f in *.toml; do rm -- "$dest/$f"; done ;;
+ *) echo "Uso: bash tools/personas install|remove" >&2; exit 2 ;;
+esac

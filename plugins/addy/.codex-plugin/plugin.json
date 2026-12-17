@@ -1,0 +1,16 @@
+{
+  "name": "addy",
+  "version": "1.0.0",
+  "description": "Dez fluxos em português e as skills de engenharia de Addy Osmani adaptadas ao Codex.",
+  "author": {"name": "guaxinin101"},
+  "repository": "https://github.com/guaxinin101/agent-skills-codex",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Addy para Codex",
+    "shortDescription": "Especificação, plano, implementação, revisão e auditoria",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Read", "Write"]
+  }
+}

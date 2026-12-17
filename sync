@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+rev=57d90c8b288b6d87787e6451f24af6e095ef4488
+repo=$(mktemp -d)
+trap 'rm -rf "$repo"' EXIT
+git init -q "$repo"
+git -C "$repo" fetch -q --depth=1 https://github.com/addyosmani/agent-skills.git "$rev"
+git -C "$repo" archive "$rev" LICENSE agents references skills .claude/commands | tar -x -C plugins/addy
+cp plugins/addy/LICENSE LICENSE
