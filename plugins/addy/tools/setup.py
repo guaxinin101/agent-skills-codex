@@ -62,7 +62,7 @@ def save(state):
 
 
 def installed():
-    return next((p for p in cli("plugin", "list")["installed"]
+    return next((p for p in cli("plugin", "list", "--marketplace", MARKET)["installed"]
                  if p["pluginId"] == PLUGIN), None)
 
 

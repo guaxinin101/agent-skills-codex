@@ -69,6 +69,10 @@ from unittest.mock import patch
 with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', CODEX_HOME=tmp):
     setup = runpy.run_path(str(installer))
     assert setup['VERSION'] == package['version']
+    with patch.object(subprocess, 'check_output', return_value='{"installed": []}') as query:
+        assert setup['installed']() is None
+        query.assert_called_once_with(
+            ['codex', 'plugin', 'list', '--marketplace', 'agent-skills-codex', '--json'], text=True)
     runtime = Path(tmp) / 'runtime'
     chrome = runtime / 'browser/chrome-headless-shell/linux-test/chrome-headless-shell-linux64'
     chrome.mkdir(parents=True)
