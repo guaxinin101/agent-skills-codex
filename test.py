@@ -40,7 +40,9 @@ for f in [*skills.glob('*/SKILL.md'), *(p / 'agents').glob('*.md')]:
         start, end = f'BEGIN {f} {i}/{count}\n', f'\nEND {i}/{count}\n'
         assert data.startswith(start) and data.endswith(end)
         parts.append(data[len(start):-len(end)])
-    assert ''.join(parts) == f.read_text(), f
+    original = f.with_name('ORIGINAL.md')
+    expected = original if original.exists() else f
+    assert ''.join(parts).encode() == expected.read_bytes(), f
 audit = (skills / 'accessibility-engineering/scripts/audit-a11y.sh').read_text()
 deps = json.loads((p / 'tools/package.json').read_text())['dependencies']
 for tool, var in [('@axe-core/cli', 'AXE_VERSION'), ('pa11y', 'PA11Y_VERSION')]:
@@ -49,14 +51,14 @@ for tool, var in [('@axe-core/cli', 'AXE_VERSION'), ('pa11y', 'PA11Y_VERSION')]:
 
 # Os três pontos de entrada devem executar a mesma implementação.
 package = json.loads((root / 'package.json').read_text())
-assert package['private'] and package['version'] == meta['version'] == '1.1.0'
+assert package['private'] and package['version'] == meta['version'] == '1.2.0'
 installer = root / package['bin']['agent-skills-codex']
 assert installer == p / 'tools/setup.py' and installer.stat().st_mode & 0o111
 assert package['bin']['agent-skills-codex'] in (root / 'install.sh').read_text()
 subprocess.run(['bash', '-n', root / 'install.sh'], check=True)
 onboarding = meta['extensions']['com.openai']['onboardingSkill']
 assert p / onboarding == skills / 'setup/SKILL.md'
-assert len(list(skills.glob('*/SKILL.md'))) == 37
+assert len(list(skills.glob('*/SKILL.md'))) == 38
 mcp = json.loads((p / '.mcp.json').read_text())['mcpServers']['chrome-devtools']
 assert 'CODEX_HOME' in mcp['env_vars']
 for path in [p / '.mcp.json', p / 'tools/run', p / 'tools/audit-bin/npx']:
@@ -98,4 +100,71 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', CODEX_HOME=t
     assert (dest / roles[1].name).is_symlink()
     assert (dest / 'other.toml').read_text() == 'other'
     assert len(list(dest.iterdir())) == 3
-print('OK')
+
+# Fronteira em bytes, inclusive UTF-8 multibyte, CRLF e linha longa.
+import sys
+sys.dont_write_bytecode = True
+from generate import entry as catalog_entry, generate
+
+with tempfile.TemporaryDirectory() as tmp:
+    source, dest = (Path(tmp) / n for n in ('source', 'dest'))
+    for folder in (source, dest):
+        (folder / 'demo').mkdir(parents=True)
+    path = source / 'demo/SKILL.md'
+    short = dest / 'demo/SKILL.md'
+    original = short.with_name('ORIGINAL.md')
+    header = b'---\r\nname: demo\r\ndescription: Demo\r\n---\r\n'
+    for size in (7999, 8000, 8001, 18000, 8000):
+        data = header + b'x' * (size - len(header) - 2) + 'á'.encode()
+        path.write_bytes(data)
+        generate(source, dest)
+        before = short.read_bytes()
+        generate(source, dest)
+        assert before == short.read_bytes() and len(before) <= 8000
+        assert before.startswith(header) and original.exists() == (size > 8000)
+        assert (original if original.exists() else short).read_bytes() == data
+        reader = ['python3', p / 'tools/read-block', short]
+        parts = []
+        count = int(subprocess.check_output(reader).splitlines()[0].split(b"/")[-1])
+        for i in range(1, count + 1):
+            output = subprocess.check_output([*reader, str(i)])
+            parts.append(output.split(b'\n', 1)[1].rsplit(b'\nEND ', 1)[0])
+        assert b''.join(parts) == data
+        if original.exists():
+            for bad in (b'broken', None):
+                if bad:
+                    original.write_bytes(bad)
+                else:
+                    original.unlink()
+                result = subprocess.run(reader, capture_output=True)
+                assert result.returncode and not result.stdout and result.stderr
+            original.write_bytes(data)
+    extra = dest / 'extra/SKILL.md'
+    extra.parent.mkdir()
+    extra.write_bytes(header + b'x' * 8000)
+    try:
+        generate(source, dest)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Entrada local grande aceita')
+
+assert len(list(skills.glob('*/ORIGINAL.md'))) == 25
+for path in skills.rglob('SKILL.md'):
+    data = path.read_bytes()
+    original = path.with_name('ORIGINAL.md')
+    assert len(data) <= 8000 and catalog_entry(data) == data
+    assert f'name: {path.parent.name}\n' in data.decode()
+    if original.exists():
+        assert catalog_entry(original.read_bytes()) == data
+        assert f'P/skills/{path.parent.name}/SKILL.md' in data.decode()
+    text = (original if original.exists() else path).read_text()
+    for prefix, name in re.findall(r'(\.\./|skills/)([a-z-]+)/SKILL.md', text):
+        if name == 'nome':
+            continue
+        target = path.parent / prefix if prefix == '../' else skills
+        assert (target / name / 'SKILL.md').is_file()
+for f in [*roles, *skills.glob('addy-*/SKILL.md'), skills / 'ask/SKILL.md']:
+    assert 'tools/read-block' in f.read_text() and 'SKILL.md' in f.read_text()
+assert (skills / 'using-agent-skills/references/shared/definition-of-done.md').is_file()
+print('OK catálogo, integridade, referências e sincronização')

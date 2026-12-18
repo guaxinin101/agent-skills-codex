@@ -2,6 +2,8 @@
 
 Dez fluxos em português para especificar, construir, revisar e auditar software com o Codex. Marketplace comunitário independente, sem afiliação oficial.
 
+Depois de instalar, experimente **`$addy:ask tenho uma SPEC.md aprovada e ainda não planejei o trabalho. Como avançar?`** A resposta explica a escolha e mostra como chamar `$addy:addy-plan SPEC.md`. Se o objetivo estiver indefinido, a skill pede o contexto que falta. A consulta não inicia o fluxo, não edita arquivos e não delega. Veja as [mudanças da versão 1.2.0](CHANGELOG.md).
+
 ## Instalação completa com NPX
 
 ```bash
@@ -14,7 +16,7 @@ O NPX baixa do GitHub e executa o binário declarado em `package.json`. Não há
 
 **Componentes** — Os três métodos usam o mesmo [instalador](plugins/addy/tools/setup.py). Depois de concluir a configuração e abrir uma nova sessão, você terá os seguintes componentes.
 
-- Marketplace `agent-skills-codex` e plugin `addy` com 37 skills, incluindo 26 originais, dez fluxos e setup.
+- Marketplace `agent-skills-codex` e plugin `addy` com 38 skills, incluindo 26 originais, dez fluxos, ask e setup.
 - Cinco personas em `agents` na raiz do Codex. São `code-reviewer`, `security-auditor`, `test-engineer`, `accessibility-auditor` e `web-performance-auditor`.
 - Chrome Headless Shell e ChromeDriver 159.0.8154.6, servidor MCP chrome-devtools 1.16.0 com perfil isolado, axe 4.13.0 e pa11y 9.1.1. Usa `npm ci --ignore-scripts` com lock, sem alterar PATH global nem aprovações.
 - O Codex gerencia o cache do plugin. As ferramentas e o recibo ficam em `addy-tools` dentro de `CODEX_HOME` (padrão `~/.codex`). Use o mesmo ambiente ao iniciar o Codex. Para separar instalações, use raízes diferentes.
@@ -30,16 +32,16 @@ curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/main
 O comando executa código remoto e segue main. Para fixar a versão e inspecionar os dois scripts em uma pasta vazia, use os comandos abaixo. O segundo comando de execução usa diretamente a cópia inspecionada. Escolha apenas uma forma de execução.
 
 ```bash
-base=https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/v1.1.0
+base=https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/v1.2.0
 curl -fsSL "$base/install.sh" -o install.sh
 curl -fsSL "$base/plugins/addy/tools/setup.py" -o setup.py
 less install.sh setup.py
-ADDY_REF=v1.1.0 bash install.sh
+ADDY_REF=v1.2.0 bash install.sh
 # Ou, sem baixar novamente o Python
-ADDY_REF=v1.1.0 python3 setup.py
+ADDY_REF=v1.2.0 python3 setup.py
 ```
 
-Com NPX, fixe também a referência do marketplace com `ADDY_REF=v1.1.0 npx github:guaxinin101/agent-skills-codex#v1.1.0`. A atualização respeita a referência já configurada. Para experimentar outra revisão, use um novo CODEX_HOME.
+Com NPX, fixe também a referência do marketplace com `ADDY_REF=v1.2.0 npx github:guaxinin101/agent-skills-codex#v1.2.0`. A atualização respeita a referência já configurada. Para experimentar outra revisão, use um novo CODEX_HOME.
 
 ### Marketplace do Codex e setup
 
@@ -62,6 +64,8 @@ codex mcp get chrome-devtools
 
 | Invocação | Resultado esperado |
 |---|---|
+| `$addy:ask o teste de estoque falha ao zerar a quantidade` | Orientação sobre o próximo passo e exemplo adaptado |
+| `$addy:using-agent-skills` | Guia completo para descoberta e aplicação das skills |
 | `$addy:addy-spec filtro por categoria` | Proposta para revisão, com delta quando aplicável |
 | `$addy:addy-plan SPEC.md` | Plano e lista em tasks/ com vínculo à origem |
 | `$addy:addy-build auto` | Confere origem e alterações locais, aguarda aprovação e implementa com testes |
@@ -73,7 +77,7 @@ codex mcp get chrome-devtools
 | `$addy:addy-a11y index.html` | Auditoria de acessibilidade |
 | `$addy:addy-webperf index.html` | Análise de desempenho |
 
-O plugin lê os originais em blocos numerados com Python. Os caminhos de referências partem da skill ou da persona indicada. As instruções são interpretadas pelo modelo. Confira resultados e permissões antes de aprovar ações.
+As 26 skills continuam disponíveis pelo nome original, por exemplo `$addy:test-driven-development`. O Codex recebe entradas de até 8.000 bytes UTF-8. Para originais maiores, `SKILL.md` mantém os metadados e orienta a leitura de `ORIGINAL.md` na mesma pasta. O leitor Python verifica o SHA-256 antes de emitir cada bloco numerado. Se faltar um bloco ou houver erro de integridade, interrompa a etapa e confira o cache com `doctor`. Os caminhos de referências partem da skill ou da persona indicada. As instruções são interpretadas pelo modelo. Confira resultados e permissões antes de aprovar ações.
 
 Ship, a11y e webperf pedem delegação automática em contexto novo quando chamados explicitamente. Escreva “sem delegar” para vetar. Sem tipos nativos, o fluxo pode tentar agentes genéricos. Sem permissão ou retorno, a sessão principal relata a limitação e aplica as instruções localmente. Os agentes compartilham arquivos e o isolamento depende do ambiente.
 
@@ -97,8 +101,9 @@ npx github:guaxinin101/agent-skills-codex update
 npx github:guaxinin101/agent-skills-codex uninstall
 ```
 
-No Bash, use `curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/main/install.sh | bash -s -- doctor`. Troque doctor por install, check, update ou uninstall. Para a versão fixada, passe a ação a `ADDY_REF=v1.1.0 bash install.sh`.
+No Bash, use `curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/main/install.sh | bash -s -- doctor`. Troque doctor por install, check, update ou uninstall. Para a versão fixada, passe a ação a `ADDY_REF=v1.2.0 bash install.sh`.
 
+- Na migração da 1.1.0 em `main`, execute `update` acima e abra uma sessão nova. As cinco personas são substituídas somente se ainda corresponderem ao recibo. As ferramentas antigas em `addy-tools/1.1.0` ficam preservadas. Para uma instalação fixada em `v1.1.0`, use outro `CODEX_HOME` para a nova versão.
 - A atualização usa o marketplace configurado e aceita o cache original da 1.0.0. Personas preexistentes idênticas são reutilizadas. O navegador antigo em `~/.local/share/addy-codex/1` e lançadores pessoais continuam disponíveis. Revise usos compartilhados antes de arquivá-los.
 - A remoção desinstala o plugin e apaga ferramentas e personas criadas com recibo se ainda coincidirem. Preserva componentes preexistentes, arquivos personalizados de personas e ferramentas, além de marketplaces adicionados manualmente ou compartilhados. Para retirar um catálogo manual sem outros usuários, execute `codex plugin marketplace remove agent-skills-codex`.
 - Se houver conflito, compare o caminho indicado com a distribuição e arquive suas mudanças fora do cache. Verifique configurações locais, plugins duplicados e servidores globais de mesmo nome. O instalador pode interromper a operação para preservar alterações. Em falha de rede ou dependência, corrija a causa, repita a instalação e rode doctor. Evite operações simultâneas sobre a mesma raiz.
@@ -107,6 +112,6 @@ No Bash, use `curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-ski
 
 [Agent Skills 0.6.19](https://github.com/addyosmani/agent-skills/tree/57d90c8b288b6d87787e6451f24af6e095ef4488) de Addy Osmani, [MIT](LICENSE). Os originais em plugins/addy incluem skills, agents em Markdown, references, .claude/commands e a licença. Os dez atalhos adaptam esses comandos para Codex. Os TOMLs, leitor e adaptadores são mantidos separadamente dos originais.
 
-Em checkout limpo, `./sync` baixa apenas a revisão fixada e reextrai os originais. Rode `python3 test.py` e `git diff --exit-code` para verificar a reprodução. Ao mudar a revisão, confira também arquivos removidos no upstream, referências, versões dos auditores e alterações de licença. Atualize a versão do plugin e repita os fluxos em projeto descartável com HOME e CODEX_HOME novos.
+Em checkout limpo, `./sync` baixa apenas a revisão fixada e reextrai os originais. O gerador separa automaticamente os originais grandes. Rode `python3 test.py` para verificar o catálogo local. Antes de publicar, execute `./check-release` em main limpa. Ele testa a versão registrada no Git e repete a sincronização em cópia temporária. Qualquer entrada acima do limite ou diferença bloqueia a validação. Ao mudar a revisão, confira também arquivos removidos no upstream, referências, versões dos auditores e alterações de licença. Atualize a versão do plugin e repita os fluxos em projeto descartável com HOME e CODEX_HOME novos.
 
 Consulte a documentação de [plugins](https://developers.openai.com/codex/plugins/build), [subagentes](https://developers.openai.com/codex/subagents/) e [MCP](https://developers.openai.com/codex/mcp/).

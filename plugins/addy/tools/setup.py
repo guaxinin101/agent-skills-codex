@@ -15,7 +15,7 @@ if sys.version_info < (3, 11):
     sys.exit("Requer Python 3.11+")
 import tomllib
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 MARKET = "agent-skills-codex"
 PLUGIN = "addy@" + MARKET
 URL = "https://github.com/guaxinin101/agent-skills-codex.git"
@@ -94,13 +94,15 @@ def check(root):
     require(plugin and plugin["enabled"] and plugin["version"] == VERSION,
             "Plugin inativo ou desatualizado. Execute update.")
     skills = list((root / "skills").glob("*/SKILL.md"))
-    require(len(skills) == 37, "Catálogo incompleto")
+    require(len(skills) == 38, "Catálogo incompleto")
+    require(all(f.stat().st_size <= 8000 for f in skills), "Skill acima de 8000 bytes")
+    require((root / "skills/ask/SKILL.md").is_file(), "Skill ask ausente")
     mcp = cli("mcp", "get", "chrome-devtools")
     expected = json.loads((root / ".mcp.json").read_text())["mcpServers"]["chrome-devtools"]
     require(mcp["enabled"] and all(mcp["transport"][k] == v for k, v in expected.items()),
             "MCP chrome-devtools ausente ou em conflito")
     check_runtime(RUNTIME)
-    print(f"OK Addy {VERSION}: {root}\n37 skills, 5 personas, chrome-devtools e binários. Abra nova sessão.")
+    print(f"OK Addy {VERSION}: {root}\n38 skills, 5 personas, chrome-devtools e binários. Abra nova sessão.")
 
 
 def remove(state, plugin, market, config):
@@ -210,10 +212,15 @@ def main():
     require(len(agents) == 5, "Personas incompletas")
     dest = HOME / "agents"
     require(not dest.is_symlink(), f"Diretório compartilhado preservado: {dest}")
+    replacements = {}
     for agent in agents:
         path = dest / agent.name
-        require(not path.is_symlink() and (not path.exists() or checksum(path) == checksum(agent)),
-                f"Conflito preservado: {path}. Compare com {agent} e execute install novamente.")
+        require(not path.is_symlink(), f"Link preservado: {path}")
+        if path.exists() and checksum(path) != checksum(agent):
+            previous = state.get("agents", {}).get(path.name)
+            require(not diagnostic and checksum(path) == previous,
+                    f"Conflito preservado: {path}. Compare com {agent} e execute install novamente.")
+            replacements[path] = previous
         require(not diagnostic or path.is_file(), f"Persona ausente: {path}")
     require(not RUNTIME.is_symlink(), "Link preservado: " + str(RUNTIME))
     if RUNTIME.exists():
@@ -240,9 +247,16 @@ def main():
         dest.mkdir(exist_ok=True)
         for agent in agents:
             path = dest / agent.name
-            if not path.exists():
-                with path.open("xb") as out:
-                    out.write(agent.read_bytes())
+            if path in replacements or not path.exists():
+                if path in replacements:
+                    require(not path.is_symlink() and checksum(path) == replacements[path],
+                            f"Persona alterada durante a instalação: {path}")
+                    with tempfile.NamedTemporaryFile(dir=dest, delete=False) as out:
+                        out.write(agent.read_bytes())
+                    os.replace(out.name, path)
+                else:
+                    with path.open("xb") as out:
+                        out.write(agent.read_bytes())
                 state.setdefault("agents", {})[path.name] = checksum(agent)
                 save(state)
     check(root)

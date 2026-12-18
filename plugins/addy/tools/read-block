@@ -1,17 +1,39 @@
 #!/usr/bin/python3
-import sys
+"""Read one numbered block. Resolve a generated skill exactly once."""
+import hashlib
 from pathlib import Path
-p=Path(sys.argv[1])
-n=int(sys.argv[2]) if len(sys.argv)>2 else 1
-blocks=[]
-chunk=[]
-for line in p.read_text().splitlines(keepends=True):
-    if chunk and sum(map(len,chunk))+len(line)>6200:
-        blocks.append(''.join(chunk))
-        chunk=[]
-    chunk.append(line)
-if chunk: blocks.append(''.join(chunk))
-if not 1<=n<=len(blocks): sys.exit("Invalid block")
-print(f"BEGIN {p} {n}/{len(blocks)}")
-print(blocks[n-1],end='')
-print(f"\nEND {n}/{len(blocks)}")
+import re
+import sys
+
+
+def read(path):
+    data = path.read_bytes()
+    if path.name in ("SKILL.md", "ORIGINAL.md"):
+        folder = path.parent
+        original = folder / "ORIGINAL.md"
+        header = (folder / "SKILL.md").read_bytes()
+        marker = re.search(rb"<!-- ORIGINAL.md sha256=([0-9a-f]{64}) -->", header)
+        if marker:
+            data = original.read_bytes()
+            if hashlib.sha256(data).hexdigest().encode() != marker[1]:
+                sys.exit(f"SHA-256 mismatch: {original}")
+        elif original.exists() or b"<!-- ORIGINAL.md" in header:
+            sys.exit(f"Missing checksum: {folder}")
+    return data.decode("utf-8")
+
+
+try:
+    path = Path(sys.argv[1])
+    number = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+    text = read(path)
+    blocks = []
+    while text:
+        end = len(text) if len(text) <= 6000 else text.rfind("\n", 0, 6000) + 1 or 6000
+        blocks.append(text[:end])
+        text = text[end:]
+    if not 1 <= number <= len(blocks):
+        sys.exit("Invalid block")
+    index = f"{number}/{len(blocks)}"
+    sys.stdout.buffer.write(f"BEGIN {path} {index}\n{blocks[number-1]}\nEND {index}\n".encode())
+except (OSError, ValueError, IndexError) as error:
+    sys.exit(f"Read failed: {error}")

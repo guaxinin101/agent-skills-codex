@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+[[ -z $(git status --porcelain) ]] || { echo "Checkout com alterações" >&2; exit 1; }
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git clone -q --local --no-hardlinks . "$tmp/check"
+cd "$tmp/check"
+python3 test.py
+for pass in 1 2; do
+  ./sync
+  [[ -z $(git status --porcelain) ]] || { git status --short; exit 1; }
+done
+echo "OK $(git rev-parse HEAD)"
