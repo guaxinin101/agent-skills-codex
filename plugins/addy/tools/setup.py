@@ -15,7 +15,7 @@ if sys.version_info < (3, 11):
     sys.exit("Requer Python 3.11+")
 import tomllib
 
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 MARKET = "agent-skills-codex"
 PLUGIN = "addy@" + MARKET
 URL = "https://github.com/guaxinin101/agent-skills-codex.git"
@@ -114,7 +114,7 @@ def check(root):
     require(plugin and plugin["enabled"] and plugin["version"] == VERSION,
             "Plugin inativo ou desatualizado. Execute update.")
     skills = list((root / "skills").glob("*/SKILL.md"))
-    require(len(skills) == 38, "Catálogo incompleto")
+    require(sorted(f.parent.name for f in skills) == json.loads((root / "catalog.json").read_text()), "Catálogo incompleto")
     require(all(f.stat().st_size <= 8000 for f in skills), "Skill acima de 8000 bytes")
     require((root / "skills/ask/SKILL.md").is_file(), "Skill ask ausente")
     mcp = cli("mcp", "get", "chrome-devtools")
@@ -122,7 +122,7 @@ def check(root):
     require(mcp["enabled"] and all(mcp["transport"][k] == v for k, v in expected.items()),
             "MCP chrome-devtools ausente ou em conflito")
     check_runtime(RUNTIME)
-    print(f"OK Addy {VERSION}: {root}\n38 skills, 5 personas, chrome-devtools e binários. Abra nova sessão.")
+    print(f"OK Addy {VERSION}: {root}\n{len(skills)} skills, 5 personas, chrome-devtools e binários. Abra nova sessão.")
 
 
 def remove(state, plugin, market, config):
@@ -271,8 +271,9 @@ def main():
         cache = HOME / "plugins/cache" / MARKET / "addy"
         old = Path(state.get("root", "."))
         resumed = (market is not None and old.parent == cache
-                   and old.name in ("1.1.0", "1.2.0")
-                   and plugin["version"] in ("1.2.0", VERSION) and old.name != plugin["version"])
+                   and old.name in ("1.1.0", "1.2.0", "1.2.1")
+                   and plugin["version"] in ("1.2.0", "1.2.1", VERSION)
+                   and tuple(map(int, old.name.split("."))) < tuple(map(int, plugin["version"].split("."))))
         root = cache_root(plugin, {} if resumed else state)
         expected = state.get("digest")
         if resumed:

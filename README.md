@@ -1,8 +1,10 @@
 # Addy para Codex
 
+[![Release](https://img.shields.io/github/v/release/guaxinin101/agent-skills-codex)](https://github.com/guaxinin101/agent-skills-codex/releases/latest) [![Sincronização](https://github.com/guaxinin101/agent-skills-codex/actions/workflows/upstream.yml/badge.svg?branch=main)](https://github.com/guaxinin101/agent-skills-codex/actions/workflows/upstream.yml)
+
 Dez fluxos em português para especificar, construir, revisar e auditar software com o Codex. Marketplace comunitário independente, sem afiliação oficial.
 
-Depois de instalar, experimente **`$addy:ask tenho uma SPEC.md aprovada e ainda não planejei o trabalho. Como avançar?`** A resposta explica a escolha e mostra como chamar `$addy:addy-plan SPEC.md`. Se o objetivo estiver indefinido, a skill pede o contexto que falta. A consulta não inicia o fluxo, não edita arquivos e não delega. Veja as [mudanças da versão 1.2.1](CHANGELOG.md).
+Depois de instalar, experimente **`$addy:ask tenho uma SPEC.md aprovada e ainda não planejei o trabalho. Como avançar?`** A resposta explica a escolha e mostra como chamar `$addy:addy-plan SPEC.md`. Se o objetivo estiver indefinido, a skill pede o contexto que falta. A consulta não inicia o fluxo, não edita arquivos e não delega. Veja as [mudanças da versão 1.3.0](CHANGELOG.md).
 
 ## Instalação completa com NPX
 
@@ -32,16 +34,16 @@ curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/main
 O comando executa código remoto e segue main. Para fixar a versão e inspecionar os dois scripts em uma pasta vazia, use os comandos abaixo. O segundo comando de execução usa diretamente a cópia inspecionada. Escolha apenas uma forma de execução.
 
 ```bash
-base=https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/v1.2.1
+base=https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/v1.3.0
 curl -fsSL "$base/install.sh" -o install.sh
 curl -fsSL "$base/plugins/addy/tools/setup.py" -o setup.py
 less install.sh setup.py
-ADDY_REF=v1.2.1 bash install.sh
+ADDY_REF=v1.3.0 bash install.sh
 # Ou, sem baixar novamente o Python
-ADDY_REF=v1.2.1 python3 setup.py
+ADDY_REF=v1.3.0 python3 setup.py
 ```
 
-Com NPX, fixe também a referência do marketplace com `ADDY_REF=v1.2.1 npx github:guaxinin101/agent-skills-codex#v1.2.1`. A atualização respeita a referência já configurada. Para experimentar outra revisão, use um novo CODEX_HOME.
+Com NPX, fixe também a referência do marketplace com `ADDY_REF=v1.3.0 npx github:guaxinin101/agent-skills-codex#v1.3.0`. A atualização respeita a referência já configurada. Para experimentar outra revisão, use um novo CODEX_HOME.
 
 ### Marketplace do Codex e setup
 
@@ -101,16 +103,18 @@ npx github:guaxinin101/agent-skills-codex update
 npx github:guaxinin101/agent-skills-codex uninstall
 ```
 
-No Bash, use `curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/main/install.sh | bash -s -- doctor`. Troque doctor por install, check, update ou uninstall. Para a versão fixada, passe a ação a `ADDY_REF=v1.2.1 bash install.sh`.
+No Bash, use `curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-skills-codex/main/install.sh | bash -s -- doctor`. Troque doctor por install, check, update ou uninstall. Para a versão fixada, passe a ação a `ADDY_REF=v1.3.0 bash install.sh`.
 
-- Em `main`, execute `update` para migrar da 1.1.0 ou 1.2.0. Se a tentativa anterior já ativou o plugin e parou nas personas, repita o mesmo comando. Depois rode `doctor` e abra nova sessão. As ferramentas das versões anteriores ficam em `addy-tools`. Para trocar uma referência fixada use outro `CODEX_HOME`.
-- Antes de atualizar o marketplace, o instalador verifica os cinco nomes e hashes SHA-256. Cria personas ausentes e reutiliza cópias idênticas à 1.2.0 e 1.2.1. Para cada original da 1.1.0, mesmo sem recibo, salva uma cópia verificada em `$CODEX_HOME/addy-tools/backups/`, mostra o caminho e substitui o TOML. Se CODEX_HOME estiver vazio, a raiz é `~/.codex`.
+- Em `main`, execute `update` para migrar da 1.1.0, 1.2.0 ou 1.2.1. Se a tentativa anterior já ativou o plugin e parou nas personas, repita o mesmo comando. Depois rode `doctor` e abra nova sessão. As ferramentas das versões anteriores ficam em `addy-tools`. Para trocar uma referência fixada use outro `CODEX_HOME`.
+- Antes de atualizar o marketplace, o instalador verifica os cinco nomes e hashes SHA-256. Cria personas ausentes e reutiliza cópias idênticas às versões 1.2.0, 1.2.1 e 1.3.0. Para cada original da 1.1.0, mesmo sem recibo, salva uma cópia verificada em `$CODEX_HOME/addy-tools/backups/`, mostra o caminho e substitui o TOML. Se CODEX_HOME estiver vazio, a raiz é `~/.codex`.
 - Um link ou conteúdo desconhecido em qualquer dos cinco destinos interrompe a operação antes da atualização. O instalador informa os conflitos e mantém os outros TOMLs. Compare as alterações e guarde as personalizações antes de liberar os nomes em conflito. Arquivos externos com outros nomes ficam no lugar.
 - O recibo `addy-tools/install.json` registra os hashes das cinco personas em `installed_agents`. Apenas arquivos criados ou substituídos pelo instalador entram em `agents` para remoção. Os backups permanecem após a desinstalação.
 - A remoção desinstala o plugin e apaga ferramentas e personas criadas com recibo se ainda coincidirem. Preserva componentes preexistentes, arquivos personalizados de personas e ferramentas, além de marketplaces adicionados manualmente ou compartilhados. Para retirar um catálogo manual sem outros usuários, execute `codex plugin marketplace remove agent-skills-codex`.
 - Se houver conflito, compare o caminho indicado com a distribuição e arquive suas mudanças fora do cache. Verifique configurações locais, plugins duplicados e servidores globais de mesmo nome. O instalador pode interromper a operação para preservar alterações. Em falha de rede ou dependência, corrija a causa, repita a instalação e rode doctor. Evite operações simultâneas sobre a mesma raiz.
 
 ## Proveniência e manutenção
+
+A [sincronização diária](SINCRONIZACAO.md) roda às 08h de São Paulo e aceita execução manual. Consulte o [histórico de importações](upstream.json). Atualizações passam por revisão humana.
 
 [Agent Skills 0.6.19](https://github.com/addyosmani/agent-skills/tree/57d90c8b288b6d87787e6451f24af6e095ef4488) de Addy Osmani, [MIT](LICENSE). Os originais em plugins/addy incluem skills, agents em Markdown, references, .claude/commands e a licença. Os dez atalhos adaptam esses comandos para Codex. Os TOMLs, leitor e adaptadores são mantidos separadamente dos originais.
 

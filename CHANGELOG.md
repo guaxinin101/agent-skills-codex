@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.3.0
+
+- Sincronização diária às 08h de São Paulo e execução manual no GitHub Actions. O monitor fixa a origem por SHA, registra diferenças e propõe mudanças para revisão humana. Incompatibilidades geram diagnóstico sem merge ou release automáticos.
+- Catálogo gerado com conferência dos nomes durante o diagnóstico e testes de referências e compatibilidade. A base continua em Agent Skills 0.6.19, com 38 skills e cinco personas.
+- Para instalações em main, execute `npx --yes github:guaxinin101/agent-skills-codex update` e depois `npx --yes github:guaxinin101/agent-skills-codex doctor`. Abra uma nova sessão.
+
 ## 1.2.1
 
 - A atualização reconhece as cinco personas originais da 1.1.0 por nome e SHA-256 mesmo sem recibo. Salva backups antes de substituí-las e retoma instalações com o cache já atualizado.

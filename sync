@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-rev=57d90c8b288b6d87787e6451f24af6e095ef4488
-repo=$(mktemp -d)
-trap 'rm -rf "$repo"' EXIT
-git init -q "$repo"
-git -C "$repo" fetch -q --depth=1 https://github.com/addyosmani/agent-skills.git "$rev"
-mkdir "$repo/export"
-git -C "$repo" archive "$rev" LICENSE agents references skills .claude/commands | tar -x -C "$repo/export"
-tar -C "$repo/export" --exclude='skills/*/SKILL.md' -cf - LICENSE agents references skills .claude | tar -xf - -C plugins/addy
-python3 generate.py "$repo/export/skills"
-cp plugins/addy/LICENSE LICENSE
+exec python3 -B upstream.py

@@ -7,6 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 git clone -q --local --no-hardlinks . "$tmp/check"
 cd "$tmp/check"
 python3 test.py
+python3 -B test_monitor.py
 for pass in 1 2; do
   ./sync
   [[ -z $(git status --porcelain) ]] || { git status --short; exit 1; }

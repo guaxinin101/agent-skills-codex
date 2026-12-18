@@ -1,6 +1,6 @@
 {
   "name": "addy",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "extensions": {"com.openai": {"onboardingSkill": "./skills/setup/SKILL.md"}},
   "description": "Dez fluxos em português e as skills de engenharia de Addy Osmani adaptadas ao Codex.",
   "author": {"name": "guaxinin101"},

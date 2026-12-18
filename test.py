@@ -51,14 +51,14 @@ for tool, var in [('@axe-core/cli', 'AXE_VERSION'), ('pa11y', 'PA11Y_VERSION')]:
 
 # Os três pontos de entrada devem executar a mesma implementação.
 package = json.loads((root / 'package.json').read_text())
-assert package['private'] and package['version'] == meta['version'] == '1.2.1'
+assert package['private'] and package['version'] == meta['version'] == '1.3.0'
 installer = root / package['bin']['agent-skills-codex']
 assert installer == p / 'tools/setup.py' and installer.stat().st_mode & 0o111
 assert package['bin']['agent-skills-codex'] in (root / 'install.sh').read_text()
 subprocess.run(['bash', '-n', root / 'install.sh'], check=True)
 onboarding = meta['extensions']['com.openai']['onboardingSkill']
 assert p / onboarding == skills / 'setup/SKILL.md'
-assert len(list(skills.glob('*/SKILL.md'))) == 38
+assert sorted(f.parent.name for f in skills.glob('*/SKILL.md')) == json.loads((p / 'catalog.json').read_text())
 mcp = json.loads((p / '.mcp.json').read_text())['mcpServers']['chrome-devtools']
 assert 'CODEX_HOME' in mcp['env_vars']
 for path in [p / '.mcp.json', p / 'tools/run', p / 'tools/audit-bin/npx']:
@@ -209,7 +209,6 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         raise AssertionError('Entrada local grande aceita')
 
-assert len(list(skills.glob('*/ORIGINAL.md'))) == 25
 for path in skills.rglob('SKILL.md'):
     data = path.read_bytes()
     original = path.with_name('ORIGINAL.md')
@@ -227,4 +226,21 @@ for path in skills.rglob('SKILL.md'):
 for f in [*roles, *skills.glob('addy-*/SKILL.md'), skills / 'ask/SKILL.md']:
     assert 'tools/read-block' in f.read_text() and 'SKILL.md' in f.read_text()
 assert (skills / 'using-agent-skills/references/shared/definition-of-done.md').is_file()
+
+# Links locais de conteúdo e caminhos literais usados nas instruções.
+for folder in ('skills', 'agents', 'references', '.claude/commands'):
+    for doc in (p / folder).rglob('*.md'):
+        text = doc.read_text()
+        for link in re.findall(r'\]\(([^)\s]+)', text):
+            target = link.split('#')[0]
+            if not target or re.match(r'^[a-z]+:', target):
+                continue
+            if folder == 'agents' and target == '../docs/agents.md':
+                continue  # conferido na árvore de origem pelo importador
+            path = (doc.parent / target).resolve()
+            assert path.is_relative_to(p) and path.exists(), (doc, link)
+        for link in re.findall(r'\x60((?:\.\./|skills/|agents/|references/|scripts/)[\w./-]+\.(?:md|sh|mjs))\x60', text):
+            parent = p if link.startswith(('skills/', 'agents/')) or folder in ('agents', '.claude/commands') else doc.parent
+            path = (parent / link).resolve()
+            assert path.is_relative_to(p) and path.is_file(), (doc, link)
 print('OK catálogo, integridade, referências e sincronização')

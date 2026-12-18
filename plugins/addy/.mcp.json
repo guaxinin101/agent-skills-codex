@@ -3,7 +3,7 @@
     "chrome-devtools": {
       "command": "bash",
       "env_vars": ["CODEX_HOME"],
-      "args": ["-c", "exec bash \"${CODEX_HOME:-$HOME/.codex}/addy-tools/1.2.1/run\" chrome-devtools-mcp"]
+      "args": ["-c", "exec bash \"${CODEX_HOME:-$HOME/.codex}/addy-tools/1.3.0/run\" chrome-devtools-mcp"]
     }
   }
 }
