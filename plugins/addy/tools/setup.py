@@ -179,8 +179,16 @@ def main():
         require("ADDY_REF" not in os.environ or current == ref,
                 f"Marketplace já configurado em {current}. Use outro CODEX_HOME para outra revisão.")
     if plugin:
-        root = cache_root(plugin, state)
+        # O CLI pode trocar o cache ao atualizar o marketplace, antes de
+        # concluirmos ferramentas e personas. Só retome com a nova cópia íntegra.
+        old = HOME / "plugins/cache" / MARKET / "addy/1.1.0"
+        resumed = (plugin["version"] == VERSION and state.get("root") == str(old)
+                   and not old.exists() and market is not None)
+        root = cache_root(plugin, {} if resumed else state)
         expected = state.get("digest")
+        if resumed:
+            require(clean(market), "Marketplace modificado durante atualização")
+            expected = digest(Path(market["root"]) / "plugins/addy")
         if plugin["version"] == "1.0.0":
             expected = LEGACY
         elif not expected and market:
