@@ -51,7 +51,7 @@ for tool, var in [('@axe-core/cli', 'AXE_VERSION'), ('pa11y', 'PA11Y_VERSION')]:
 
 # Os três pontos de entrada devem executar a mesma implementação.
 package = json.loads((root / 'package.json').read_text())
-assert package['private'] and package['version'] == meta['version'] == '1.2.0'
+assert package['private'] and package['version'] == meta['version'] == '1.2.1'
 installer = root / package['bin']['agent-skills-codex']
 assert installer == p / 'tools/setup.py' and installer.stat().st_mode & 0o111
 assert package['bin']['agent-skills-codex'] in (root / 'install.sh').read_text()
@@ -100,6 +100,66 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', CODEX_HOME=t
     assert (dest / roles[1].name).is_symlink()
     assert (dest / 'other.toml').read_text() == 'other'
     assert len(list(dest.iterdir())) == 3
+# Migração sem recibo, interrupção e preservação de componentes externos.
+with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', CODEX_HOME=tmp):
+    setup = runpy.run_path(str(installer))
+    dest = Path(tmp) / 'agents'
+    dest.mkdir()
+    roles = sorted(roles)
+    current = {r.name: setup['checksum'](r) for r in roles}
+    assert setup['CURRENT'] == current
+    legacy = setup['LEGACY_AGENTS']
+    for role in roles:
+        data = subprocess.check_output(['git', 'show', 'v1.1.0:' + str(role.relative_to(root))])
+        (dest / role.name).write_bytes(data)
+        assert setup['checksum'](dest / role.name) == legacy[role.name]
+    first, same, missing, custom, last = [dest / r.name for r in roles]
+    same.write_bytes(roles[1].read_bytes())
+    missing.unlink()
+    custom.write_text('local')
+    last.unlink()
+    last.symlink_to(roles[-1])
+    other = dest / 'third.toml'
+    other.write_text('other')
+    scan = setup['scan_agents']
+    try:
+        scan(False)
+    except SystemExit as error:
+        assert str(custom) in str(error) and str(last) in str(error)
+    else:
+        raise AssertionError('Conflitos aceitos')
+    assert setup['checksum'](first) == legacy[first.name] and not missing.exists()
+    last.unlink()
+    custom.unlink()
+    plan = scan(False)
+    install = setup['install_agents']
+    import os
+    replace = os.replace
+    def interrupt(src, dst):
+        replace(src, dst)
+        if dst == first:
+            raise InterruptedError
+    with patch.object(os, 'replace', interrupt):
+        try:
+            install(p, {}, plan)
+        except InterruptedError:
+            pass
+        else:
+            raise AssertionError('Interrupção não exercitada')
+    state = json.loads(setup['STATE'].read_text())
+    install(p, state, scan(False))
+    assert scan(True) == current == state['installed_agents']
+    assert set(state['agents']) == set(current) - {same.name}
+    backups = list(setup['BASE'].glob('backups/*/*.toml'))
+    assert len(backups) == 1 and setup['checksum'](backups[0]) == legacy[first.name]
+    install(p, state, scan(False))
+    assert list(setup['BASE'].glob('backups/*/*.toml')) == backups
+    state['agents'][other.name] = setup['checksum'](other)
+    custom.write_text('edit')
+    setup['remove'](state, None, None, {})
+    assert set(dest.iterdir()) == {other, same, custom} and backups[0].exists()
+    assert custom.read_text() == 'edit'
+
 
 # Fronteira em bytes, inclusive UTF-8 multibyte, CRLF e linha longa.
 import sys

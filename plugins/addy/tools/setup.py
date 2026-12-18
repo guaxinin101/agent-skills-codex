@@ -15,7 +15,7 @@ if sys.version_info < (3, 11):
     sys.exit("Requer Python 3.11+")
 import tomllib
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 MARKET = "agent-skills-codex"
 PLUGIN = "addy@" + MARKET
 URL = "https://github.com/guaxinin101/agent-skills-codex.git"
@@ -48,6 +48,26 @@ def digest(root, *, runtime=False):
     return result.hexdigest()
 
 LEGACY = "f1ac31a5d8c6768629924dd38049924604c0d144c297d776e4ea068149129f48"
+
+
+# SHA-256 de v1.1.0 por nome, disponíveis antes de alterar o marketplace.
+LEGACY_AGENTS = {
+    "accessibility-auditor.toml": "a8a68a965cf27f84f6f91345457a36bf9bf26c12d6ecac667c29923450f31309",
+    "code-reviewer.toml": "7b11e4898802d52362b79cd53704ef2ae5716e376f4f23ea4138a701741abc07",
+    "security-auditor.toml": "637e41bc61787051e5d9f803a4d3e06939964e0f5ef05e6c40e643fb19be857f",
+    "test-engineer.toml": "05c9a22b21cecf9dc03e0ea76bf05d29c1f5d40edbdd8ac63f6e3210fc8977d4",
+    "web-performance-auditor.toml": "527cc2e26ce3ba552ba1056eaeaae0e9ca86bec811b40933aa1cc063671a3d31"
+}
+
+
+# SHA-256 de v1.2.0 por nome, disponíveis antes de alterar o marketplace.
+CURRENT = {
+    "accessibility-auditor.toml": "e3eaecd5be93939ebf137600795169d5c88a009eade26ffc74c798652e9c0818",
+    "code-reviewer.toml": "d8dbc6b19d1fb40956e0e458c9fa62f4c616b6d85658a06ba6f8f3cfb426d2f8",
+    "security-auditor.toml": "b879dbcd6ec2de60ddc3c556393f0a62107bbe32517e9c73841206abc38d94e9",
+    "test-engineer.toml": "886f086883f05a4df8d936495a3d3a05bc4ad6ade482a56c1d49e016bb59f647",
+    "web-performance-auditor.toml": "832f26385da1c88ab6d657fa4cafa6d6ce5c858eb552e120d128543647addd94"
+}
 
 
 def cli(*args):
@@ -113,7 +133,8 @@ def remove(state, plugin, market, config):
     for name, sha in state.get("agents", {}).items():
         path = HOME / "agents" / name
         require(path.parent == HOME / "agents" and name.endswith(".toml"), "Recibo inválido")
-        if not path.is_symlink() and path.is_file() and checksum(path) == sha:
+        if (name in CURRENT and sha in (CURRENT[name], LEGACY_AGENTS[name])
+                and not path.is_symlink() and path.is_file() and checksum(path) == sha):
             path.unlink()
         elif path.exists() or path.is_symlink():
             print("Preservado:", path)
@@ -135,6 +156,72 @@ def remove(state, plugin, market, config):
 
 def checksum(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def scan_agents(diagnostic, *, report=True):
+    dest = HOME / "agents"
+    require(not dest.is_symlink() and (not dest.exists() or dest.is_dir()),
+            f"Diretório compartilhado ou inválido preservado: {dest}")
+    found = {}
+    conflicts = []
+    for name, expected in CURRENT.items():
+        path = dest / name
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            conflicts.append(f"Link ou arquivo especial preservado: {path}")
+            continue
+        sha = checksum(path) if path.exists() else None
+        found[name] = sha
+        if diagnostic and sha is None:
+            conflicts.append(f"Persona ausente: {path}")
+        elif sha != expected and (diagnostic or sha not in (None, LEGACY_AGENTS[name])):
+            conflicts.append(f"Conflito preservado: {path}")
+    for path in dest.glob("*.toml"):
+        if report and path.name not in CURRENT:
+            print("Persona externa preservada:", path)
+    require(not conflicts, "\n".join(conflicts + ["Compare com a distribuição antes de repetir update."]))
+    return found
+
+
+def install_agents(source, state, plan):
+    dest = HOME / "agents"
+    dest.mkdir(exist_ok=True)
+    require(scan_agents(False, report=False) == plan, "Personas alteradas durante a instalação. Repita update.")
+    managed = state.setdefault("agents", {})
+    for name, previous in plan.items():
+        path = dest / name
+        target = CURRENT[name]
+        if previous == target:
+            if state.get("pending_agent") != name:
+                if managed.get(name) != target:
+                    managed.pop(name, None)
+                continue
+        else:
+            if previous:
+                backups = BASE / "backups"
+                require(not backups.is_symlink(), f"Link preservado: {backups}")
+                backups.mkdir(mode=0o700, parents=True, exist_ok=True)
+                backup = Path(tempfile.mkdtemp(dir=backups)) / name
+                shutil.copyfile(path, backup)
+                require(checksum(backup) == previous, f"Backup divergente: {backup}")
+                print("Backup:", backup, flush=True)
+            # O recibo pendente cobre interrupção entre a troca atômica e save.
+            state["pending_agent"] = name
+            save(state)
+            with tempfile.TemporaryDirectory(dir=dest) as tmp:
+                staged = Path(tmp) / name
+                staged.write_bytes((source / "agents" / name).read_bytes())
+                require(checksum(staged) == target, f"Origem alterada: {name}")
+                if previous:
+                    require(not path.is_symlink() and path.is_file() and checksum(path) == previous,
+                            f"Persona alterada durante a instalação: {path}")
+                    os.replace(staged, path)
+                else:
+                    os.link(staged, path)
+        managed[name] = target
+        state.pop("pending_agent", None)
+        save(state)
+    state["installed_agents"] = scan_agents(True, report=False)
+    save(state)
 
 
 def clean(market):
@@ -181,9 +268,11 @@ def main():
     if plugin:
         # O CLI pode trocar o cache ao atualizar o marketplace, antes de
         # concluirmos ferramentas e personas. Só retome com a nova cópia íntegra.
-        old = HOME / "plugins/cache" / MARKET / "addy/1.1.0"
-        resumed = (plugin["version"] == VERSION and state.get("root") == str(old)
-                   and not old.exists() and market is not None)
+        cache = HOME / "plugins/cache" / MARKET / "addy"
+        old = Path(state.get("root", "."))
+        resumed = (market is not None and old.parent == cache
+                   and old.name in ("1.1.0", "1.2.0")
+                   and plugin["version"] in ("1.2.0", VERSION) and old.name != plugin["version"])
         root = cache_root(plugin, {} if resumed else state)
         expected = state.get("digest")
         if resumed:
@@ -200,6 +289,7 @@ def main():
         return remove(state, plugin, market, config)
     require("chrome-devtools" not in config.get("mcp_servers", {}),
             "MCP global chrome-devtools preservado. Resolva a duplicidade antes de instalar.")
+    plan = scan_agents(diagnostic)
     if diagnostic:
         require(plugin and market and STATE.exists(), "Instalação incompleta. Execute install.")
     elif not market:
@@ -216,20 +306,8 @@ def main():
     require((source / "tools/setup.py").is_file() and
             checksum(source / "tools/setup.py") == checksum(Path(__file__)),
             "Versões divergentes. Use o instalador da mesma revisão e update.")
-    agents = list((source / "agents").glob("*.toml"))
-    require(len(agents) == 5, "Personas incompletas")
-    dest = HOME / "agents"
-    require(not dest.is_symlink(), f"Diretório compartilhado preservado: {dest}")
-    replacements = {}
-    for agent in agents:
-        path = dest / agent.name
-        require(not path.is_symlink(), f"Link preservado: {path}")
-        if path.exists() and checksum(path) != checksum(agent):
-            previous = state.get("agents", {}).get(path.name)
-            require(not diagnostic and checksum(path) == previous,
-                    f"Conflito preservado: {path}. Compare com {agent} e execute install novamente.")
-            replacements[path] = previous
-        require(not diagnostic or path.is_file(), f"Persona ausente: {path}")
+    require({f.name: checksum(f) for f in (source / "agents").glob("*.toml")} == CURRENT,
+            "Personas divergentes da distribuição")
     require(not RUNTIME.is_symlink(), "Link preservado: " + str(RUNTIME))
     if RUNTIME.exists():
         require(state.get("runtime") == digest(RUNTIME, runtime=True),
@@ -243,8 +321,8 @@ def main():
             subprocess.run(["bash", source / "tools/browser", stage], check=True)
             check_runtime(stage)
             state["runtime"] = digest(stage, runtime=True)
-            stage.rename(RUNTIME)
             save(state)
+            stage.rename(RUNTIME)
     if not diagnostic:
         if not plugin or plugin["version"] != VERSION or digest(root) != digest(source):
             result = cli("plugin", "add", PLUGIN)
@@ -252,21 +330,7 @@ def main():
         require(digest(root) == digest(source), "Cache divergente. Confira codex plugin list.")
         state.update(root=str(root), digest=digest(root))
         save(state)
-        dest.mkdir(exist_ok=True)
-        for agent in agents:
-            path = dest / agent.name
-            if path in replacements or not path.exists():
-                if path in replacements:
-                    require(not path.is_symlink() and checksum(path) == replacements[path],
-                            f"Persona alterada durante a instalação: {path}")
-                    with tempfile.NamedTemporaryFile(dir=dest, delete=False) as out:
-                        out.write(agent.read_bytes())
-                    os.replace(out.name, path)
-                else:
-                    with path.open("xb") as out:
-                        out.write(agent.read_bytes())
-                state.setdefault("agents", {})[path.name] = checksum(agent)
-                save(state)
+        install_agents(source, state, plan)
     check(root)
 
 
