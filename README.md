@@ -116,7 +116,7 @@ No Bash, use `curl -fsSL https://raw.githubusercontent.com/guaxinin101/agent-ski
 
 A [sincronização diária](SINCRONIZACAO.md) roda às 08h de São Paulo e aceita execução manual. Consulte o [histórico de importações](upstream.json). Atualizações passam por revisão humana.
 
-[Agent Skills 0.6.19](https://github.com/addyosmani/agent-skills/tree/57d90c8b288b6d87787e6451f24af6e095ef4488) de Addy Osmani, [MIT](LICENSE). Os originais em plugins/addy incluem skills, agents em Markdown, references, .claude/commands e a licença. Os dez atalhos adaptam esses comandos para Codex. Os TOMLs, leitor e adaptadores são mantidos separadamente dos originais.
+[Agent Skills 0.6.20](https://github.com/addyosmani/agent-skills/tree/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41) de Addy Osmani, [MIT](LICENSE). Os originais em plugins/addy incluem skills, agents em Markdown, references, .claude/commands e a licença. Os dez atalhos adaptam esses comandos para Codex. Os TOMLs, leitor e adaptadores são mantidos separadamente dos originais.
 
 Em checkout limpo, `./sync` baixa apenas a revisão fixada e reextrai os originais. O gerador separa automaticamente os originais grandes. Rode `python3 test.py` para verificar o catálogo local. Antes de publicar, execute `./check-release` em main limpa. Ele testa a versão registrada no Git e repete a sincronização em cópia temporária. Qualquer entrada acima do limite ou diferença bloqueia a validação. Ao mudar a revisão, confira também arquivos removidos no upstream, referências, versões dos auditores e alterações de licença. Atualize a versão do plugin e repita os fluxos em projeto descartável com HOME e CODEX_HOME novos.
 
