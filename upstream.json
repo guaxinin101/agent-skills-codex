@@ -3,5 +3,26 @@
     "tag": "0.6.19",
     "object": "530af0b4c37fa5210bdb1176d4a5d32e7a65bd7c",
     "sha": "57d90c8b288b6d87787e6451f24af6e095ef4488"
+  },
+  {
+    "tag": "0.6.20",
+    "object": "260f292a5874071cfa2953ef638e159bfff68331",
+    "sha": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+    "inclusões": [],
+    "alterações": [
+      ".claude/commands/webperf.md",
+      "agents/web-performance-auditor.md",
+      "references/security-checklist.md",
+      "skills/accessibility-engineering/scripts/audit-a11y.sh",
+      "skills/ci-cd-and-automation/SKILL.md",
+      "skills/code-review-and-quality/references/shared/security-checklist.md",
+      "skills/constraint-driven-development/SKILL.md",
+      "skills/deprecation-and-migration/SKILL.md",
+      "skills/frontend-ui-engineering/SKILL.md",
+      "skills/security-and-hardening/references/hardening-patterns.md",
+      "skills/security-and-hardening/references/shared/security-checklist.md",
+      "skills/shipping-and-launch/references/shared/security-checklist.md"
+    ],
+    "remoções": []
   }
 ]
