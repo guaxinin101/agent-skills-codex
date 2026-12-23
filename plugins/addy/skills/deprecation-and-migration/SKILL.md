@@ -3,7 +3,7 @@ name: deprecation-and-migration
 description: Manages deprecation and migration. Use when removing old systems, APIs, or features. Use when migrating users from one implementation to another. Use when migrating a database schema in production, such as renaming or dropping a column without downtime (expand/contract). Use when deciding whether to maintain or sunset existing code.
 ---
 
-<!-- ORIGINAL.md sha256=1896d7db836fc067e2856739664db9ff5bb642526fdff2126d08ec0d588da4b7 -->
+<!-- ORIGINAL.md sha256=ba524b037560f03af732ee8ef3ea0bd803e9da68c6a1f22655c92bff41249f90 -->
 Original de Addy Osmani, licença MIT em ../../LICENSE.
 
 Primeira ação obrigatória: execute o leitor abaixo e aplique o original integral.
