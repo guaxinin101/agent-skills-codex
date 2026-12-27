@@ -11,8 +11,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  sync:
+  latest:
     if: github.ref == 'refs/heads/main' && github.repository == 'guaxinin101/agent-skills-codex'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    permissions:
+      contents: read
+    outputs:
+      result: ${{ steps.release.outputs.result }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: release
+        name: Consultar release estável
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B lookup.py
+
+  sync:
+    needs: latest
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -26,9 +44,10 @@ jobs:
           persist-credentials: false
       - id: inspect
         name: Conferir tags, originais e compatibilidade
+        env:
+          UPSTREAM_RESULT: ${{ needs.latest.outputs.result }}
         run: python3 -B monitor.py prepare
-      - name: Registrar proposta ou diagnóstico
-        if: steps.inspect.outputs.kind != 'none'
+      - name: Registrar proposta, diagnóstico ou recuperação
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B monitor.py publish

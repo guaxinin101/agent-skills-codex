@@ -15,7 +15,7 @@ Só o argumento de modo `auto` ou `all` ativa o plano inteiro. Nos demais casos,
 
 ## Ciclo por tarefa
 
-Leia critérios de aceitação, código, padrões e tipos relevantes. Escreva o teste e confirme que falha pelo motivo esperado (RED). Implemente o mínimo para passar (GREEN). Rode a suíte completa e o build. Registre a conclusão e, com autorização, faça um commit descritivo por tarefa incluindo seu status. Adicione somente caminhos e trechos da tarefa. Nunca use inclusão indiscriminada. Em falhas aplique `addy:debugging-and-error-recovery`.
+Leia critérios de aceitação, código, padrões e tipos relevantes. Escreva o teste e confirme que falha pelo motivo esperado (RED). Implemente o mínimo para passar (GREEN). Use os comandos e a política de testes do projeto. Rode testes focados durante o ciclo e a suíte completa quando devida. Sem política, rode a suíte completa antes da entrega. Se adiada pela política, registre os testes executados e onde a suíte será verificada. Execute também o build. Registre a conclusão e, com autorização, faça um commit descritivo por tarefa incluindo seu status. Adicione somente caminhos e trechos da tarefa. Nunca use inclusão indiscriminada. Em falhas aplique `addy:debugging-and-error-recovery`.
 
 ## Plano inteiro
 

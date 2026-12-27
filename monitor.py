@@ -3,7 +3,7 @@ import json
 import os
 import subprocess
 import sys
-import urllib.request
+import re
 from pathlib import Path
 
 import upstream as up
@@ -13,12 +13,25 @@ WEB = "https://github.com/" + REPO
 API = "repos/" + REPO
 
 
+TRANSIENT_TITLE = "Addy • releases/latest • falha transitória"
+MARKER = "<!-- addy-monitor:releases-latest:transient:v1 -->"
+RUN_URL = WEB + "/actions/runs/"
+BOT = "github-actions[bot]"
+
+
+class Transient(up.Invalid):
+    pass
+
+
 def latest():
-    url = "https://api.github.com/repos/addyosmani/agent-skills/releases/latest"
-    with urllib.request.urlopen(url, timeout=30) as response:
-        release = json.load(response)
-    up.require(not release["draft"] and not release["prerelease"], "Release instável")
-    return release["tag_name"]
+    kind, _, value = os.environ.get("UPSTREAM_RESULT", "").partition(":")
+    if kind == "tag":
+        up.version(value)
+        return value
+    if kind in ("transient", "error") and re.fullmatch(
+            r"HTTP [1-5][0-9]{2}|rede ou timeout|resposta inválida|credencial ausente", value):
+        raise (Transient if kind == "transient" else up.Invalid)(value)
+    raise up.Invalid("Resultado da consulta inválido")
 
 
 def inventory(old, new):
@@ -52,25 +65,33 @@ def inspect(plan):
     history = json.loads(up.HISTORY.read_text())
     old = history[-1]
     plan.update(tag=old["tag"], body=f"Base: {up.SOURCE}/tree/{old['sha']}\n")
+    plan["stage"] = "releases/latest"
+    tag = latest()
+    plan["stage"] = "tag fixada"
     up.require(up.resolve(old["tag"]) == {k: old[k] for k in ("sha", "tag", "object")},
                "Tag fixada movida")
-    tag = latest()
     if up.version(tag) < up.version(old["tag"]):
         return "Release anterior ignorada"
+    plan["confirmed"] = True
     if tag == old["tag"]:
         return "Sem mudanças"
     up.require(up.version(tag) > up.version(old["tag"]), "Tags distintas com a mesma versão")
     plan["tag"] = tag
+    plan["stage"] = "tag candidata"
     pin = up.resolve(tag)
     plan["body"] += f"Diff: {up.SOURCE}/compare/{old['sha']}...{pin['sha']}\n\n"
+    plan["stage"] = "originais da base"
     before = up.snapshot(old["sha"])
+    plan["stage"] = "originais candidatos"
     after = up.snapshot(pin["sha"])
+    plan["stage"] = "inventário"
     delta = inventory(before, after)
     plan["body"] += report(delta)
     if not any(delta.values()):
         return "Sem mudanças nos componentes"
     up.require(not delta["remoções"], "Remoções exigem migração manual")
     up.require("LICENSE" not in delta["alterações"], "Licença alterada")
+    plan["stage"] = "geração do catálogo"
     base, candidate = up.render(before), up.render(after)
     up.materialize(candidate, base)
     history.append(dict(pin, **delta))
@@ -82,8 +103,11 @@ def inspect(plan):
         n, m = [len(json.loads(out[up.PLUGIN / "catalog.json"][0])) for out in (base, candidate)]
         text = text.replace(f"{n+offset} {label}", f"{m+offset} {label}")
     readme.write_text(text)
+    plan["stage"] = "compatibilidade"
     validate()
+    plan["stage"] = "revalidação da tag"
     up.require(up.resolve(tag) == pin, "Tag movida durante a execução")
+    plan["stage"] = "preparação do diff"
     up.git("add", "--", up.HISTORY, readme, *sorted(base.keys() | candidate.keys()))
     major, minor, patch = up.version(json.loads(Path("package.json").read_text())["version"])
     suggested = f"{major}.{minor+1}.0" if delta["inclusões"] else f"{major}.{minor}.{patch+1}"
@@ -97,14 +121,21 @@ def inspect(plan):
 
 
 def prepare():
-    plan = {"kind": "none", "tag": "upstream", "body": ""}
+    plan = {"stage": "histórico", "kind": "none", "tag": "upstream", "body": ""}
     try:
         result = inspect(plan)
     except (up.Invalid, ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
-        result = str(error) if isinstance(error, up.Invalid) else {
-            ValueError: "Conteúdo ou metadados inválidos",
-            subprocess.CalledProcessError: "Falha Git ao obter ou preparar componentes",
-        }.get(type(error), "Falha de acesso ou processamento do upstream")
+        if isinstance(error, up.Invalid):
+            reason = str(error)
+        elif isinstance(error, subprocess.CalledProcessError):
+            reason = f"Git retornou código {error.returncode}"
+        elif isinstance(error, OSError):
+            reason = "erro de entrada ou saída"
+        else:
+            reason = "conteúdo ou metadados inválidos"
+        result = f"{plan['stage']} · {reason}"
+        if isinstance(error, Transient):
+            plan["transient"] = reason
         plan["kind"] = "issue"
         plan["body"] += "\n\n" + result + ". Verifique a origem e repita a execução manual."
     print(result)
@@ -136,15 +167,42 @@ def push(branch):
     git(*auth, "push", "origin", "HEAD:" + ref)
 
 
+def transient_body(status, run):
+    return f"{MARKER}\n\nreleases/latest · {status}\n\nEvidências: {run}"
+
+
+def owned(row):
+    user = row.get("user", {})
+    return ("pull_request" not in row and user.get("login") == BOT
+            and user.get("id") == 41898282 and user.get("type") == "Bot")
+
+
+def transient_issue(row):
+    if not owned(row) or row["title"] != TRANSIENT_TITLE:
+        return False
+    pattern = transient_body(r"(?:HTTP [45][0-9]{2}|rede ou timeout)", re.escape(RUN_URL) + "[0-9]+")
+    return bool(re.fullmatch(pattern, row.get("body") or ""))
+
+
+def recover():
+    for row in api("issues?state=open&creator=github-actions%5Bbot%5D&per_page=100"):
+        if row["state"] == "open" and transient_issue(row):
+            api("issues/" + str(row["number"]), dict(state="closed", state_reason="completed"), "PATCH")
+            print("Consulta recuperada, diagnóstico transitório encerrado", row["number"])
+
+
 def publish(plan, run):
     tag = plan["tag"]
     title = "Addy • " + tag
     body = plan["body"][:58000] + "\n\nEvidências: " + run
     if plan["kind"] == "issue":
         title += " • sincronização bloqueada"
+        if "transient" in plan:
+            title = TRANSIENT_TITLE
+            body = transient_body(plan["transient"], run)
         rows = api("issues?state=all&creator=github-actions%5Bbot%5D&per_page=100")
         for row in rows:
-            if "pull_request" not in row and row["title"] == title:
+            if owned(row) and row["title"] == title and ("transient" not in plan or transient_issue(row)):
                 api("issues/" + str(row["number"]), dict(body=body, state="open"), "PATCH")
                 return
         api("issues", dict(title=title, body=body))
@@ -152,10 +210,12 @@ def publish(plan, run):
         branch = plan["branch"]
         if api(f"pulls?state=all&head={REPO.split('/')[0]}:{branch}&base=main"):
             print("Proposta já registrada")
-            return
-        push(branch)
-        api("pulls", dict(title=title, body=body, head=branch, base="main",
-                          maintainer_can_modify=False))
+        else:
+            push(branch)
+            api("pulls", dict(title=title, body=body, head=branch, base="main",
+                              maintainer_can_modify=False))
+    if plan["kind"] in ("none", "pr") and plan.get("confirmed"):
+        recover()
 
 
 if __name__ == "__main__":

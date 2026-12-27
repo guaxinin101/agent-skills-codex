@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.4.0
+
+- Integra Agent Skills 0.6.21, incluindo 0.6.20. Os 16 originais atualizados incluem o auditor de acessibilidade, a persona de desempenho e orientações de testes, segurança, migração e APIs. Permanecem 38 skills, dez atalhos, cinco personas e licença MIT.
+- Os atalhos respeitam a política de testes do projeto, apresentam plano e tarefas juntos e usam traces do DevTools para desempenho. A pontuação de desempenho requer relatório Lighthouse com essa categoria.
+- O monitor usa um job de leitura autenticado para consultar releases. Falhas transitórias têm até três tentativas, com diagnóstico por etapa e recuperação seletiva. Toda incorporação continua sujeita à revisão humana.
+- Em instalações que acompanham main, rode `npx --yes github:guaxinin101/agent-skills-codex update`, depois `npx --yes github:guaxinin101/agent-skills-codex doctor` e abra nova sessão.
+
 ## 1.3.0
 
 - Sincronização diária às 08h de São Paulo e execução manual no GitHub Actions. O monitor fixa a origem por SHA, registra diferenças e propõe mudanças para revisão humana. Incompatibilidades geram diagnóstico sem merge ou release automáticos.

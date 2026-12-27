@@ -15,7 +15,7 @@ if sys.version_info < (3, 11):
     sys.exit("Requer Python 3.11+")
 import tomllib
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 MARKET = "agent-skills-codex"
 PLUGIN = "addy@" + MARKET
 URL = "https://github.com/guaxinin101/agent-skills-codex.git"
@@ -271,8 +271,8 @@ def main():
         cache = HOME / "plugins/cache" / MARKET / "addy"
         old = Path(state.get("root", "."))
         resumed = (market is not None and old.parent == cache
-                   and old.name in ("1.1.0", "1.2.0", "1.2.1")
-                   and plugin["version"] in ("1.2.0", "1.2.1", VERSION)
+                   and old.name in ("1.1.0", "1.2.0", "1.2.1", "1.3.0")
+                   and plugin["version"] in ("1.2.0", "1.2.1", "1.3.0", VERSION)
                    and tuple(map(int, old.name.split("."))) < tuple(map(int, plugin["version"].split("."))))
         root = cache_root(plugin, {} if resumed else state)
         expected = state.get("digest")

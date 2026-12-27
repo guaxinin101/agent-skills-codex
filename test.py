@@ -21,6 +21,12 @@ for name in commands:
     for target in re.findall(r'addy:([a-z0-9-]+)', s):
         if target != 'nome':
             assert (skills / target / 'SKILL.md').exists(), target
+for name in ('test', 'build'):
+    assert 'política de testes' in (skills / f'addy-{name}/SKILL.md').read_text()
+assert 'plano e a lista de tarefas juntos' in (skills / 'addy-plan/SKILL.md').read_text()
+webperf = (skills / 'addy-webperf/SKILL.md').read_text()
+assert 'performance_start_trace' in webperf and 'performance_analyze_insight' in webperf
+assert 'lighthouse_audit` ou' not in webperf
 for name in ('build', 'plan'):
     assert 'Source spec:' in (skills / f'addy-{name}/SKILL.md').read_text()
 roles = list((p / 'agents').glob('*.toml'))
@@ -51,7 +57,7 @@ for tool, var in [('@axe-core/cli', 'AXE_VERSION'), ('pa11y', 'PA11Y_VERSION')]:
 
 # Os três pontos de entrada devem executar a mesma implementação.
 package = json.loads((root / 'package.json').read_text())
-assert package['private'] and package['version'] == meta['version'] == '1.3.0'
+assert package['private'] and package['version'] == meta['version'] == '1.4.0'
 installer = root / package['bin']['agent-skills-codex']
 assert installer == p / 'tools/setup.py' and installer.stat().st_mode & 0o111
 assert package['bin']['agent-skills-codex'] in (root / 'install.sh').read_text()

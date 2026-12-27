@@ -11,9 +11,11 @@ Antes de começar, localize no catálogo ativo da sessão e leia por inteiro o S
 
 Respeite o escopo, as regras do projeto e as permissões vigentes. Este fluxo por si só não autoriza commits, instalações, delegação, alterações externas, destrutivas ou publicação. Preserve o trabalho alheio.
 
+Use os comandos e a política de testes do projeto. Rode testes focados durante o ciclo e a suíte completa quando devida. Sem política, rode a suíte completa antes da entrega. Se adiada pela política, registre os testes executados e onde a suíte será verificada.
+
 Para funcionalidade nova, descreva o comportamento esperado em testes, comprove a falha inicial, implemente até passar e refatore mantendo os testes verdes.
 
-Para bug, use Prove-It. Escreva um teste de reprodução, confirme que falha pelo defeito relatado, corrija, confirme que passa e execute a suíte completa contra regressões. Se o problema envolver navegador, aplique também `addy:browser-testing-with-devtools` e verifique com Chrome DevTools MCP quando disponível. Relate verificações pendentes.
+Para bug, use Prove-It. Escreva um teste de reprodução, confirme que falha pelo defeito relatado, corrija, confirme que passa e verifique regressões. Se o problema envolver navegador, aplique também `addy:browser-testing-with-devtools` e verifique com Chrome DevTools MCP quando disponível. Relate verificações pendentes.
 
 Use o MCP `chrome-devtools` isolado apenas em alvos autorizados. Não conecte a perfis pessoais. A sessão principal coleta medições disponíveis e fornece os dados ao especialista. Sem MCP, informe a lacuna e use evidências existentes ou inspeção estática.
 
