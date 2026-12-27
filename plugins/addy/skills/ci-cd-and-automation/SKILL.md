@@ -3,7 +3,7 @@ name: ci-cd-and-automation
 description: Automates CI/CD pipeline setup. Use when setting up or modifying build and deployment pipelines. Use when you need to automate quality gates, configure test runners in CI, or establish deployment strategies.
 ---
 
-<!-- ORIGINAL.md sha256=db0d56d0c442442cc63bf7bc746ec71229535537e1c836309dfe5ece7c273b36 -->
+<!-- ORIGINAL.md sha256=4258e51435b3c3db19450a83930ae38dc5e868bcc145f8ed1fff6baa52980a6a -->
 Original de Addy Osmani, licença MIT em ../../LICENSE.
 
 Primeira ação obrigatória: execute o leitor abaixo e aplique o original integral.

@@ -3,7 +3,7 @@ name: api-and-interface-design
 description: Guides stable API and interface design. Use when designing APIs, module boundaries, or any public interface. Use when creating REST or GraphQL endpoints, defining type contracts between modules, or establishing boundaries between frontend and backend.
 ---
 
-<!-- ORIGINAL.md sha256=cc5e2166c484b2c297e8253f56e7525e5031f81d66101ca4e760ef378ea6bad0 -->
+<!-- ORIGINAL.md sha256=4c26e25ed6bdb60001aba81d5f106751fccc8e5830343c0989c7a0d04f4250db -->
 Original de Addy Osmani, licença MIT em ../../LICENSE.
 
 Primeira ação obrigatória: execute o leitor abaixo e aplique o original integral.
