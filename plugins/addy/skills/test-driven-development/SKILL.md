@@ -3,7 +3,7 @@ name: test-driven-development
 description: Drives development with tests using the red-green-refactor loop. Use when implementing any logic, fixing any bug, or changing any behavior. Use when you need to prove that code works, when a bug report arrives, or when you're about to modify existing functionality. Use when asked to add tests to a function, fix a bug in it or change its behavior, even when the code is pasted inline, the request does not mention tests and the answer looks obvious from reading it. The skill writes the failing test first and changes the function second, never the change alone.
 ---
 
-<!-- ORIGINAL.md sha256=7e33f760594ae7e3488d83e294439338726e8b4612467e6a8fd31d34e1702cfb -->
+<!-- ORIGINAL.md sha256=ea8255e92ef5c1afc69abdd769cfb394a909360ddac1c11fd8197a1f8c8ec84c -->
 Original de Addy Osmani, licença MIT em ../../LICENSE.
 
 Primeira ação obrigatória: execute o leitor abaixo e aplique o original integral.

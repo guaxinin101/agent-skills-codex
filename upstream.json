@@ -28,5 +28,28 @@
       "skills/test-driven-development/SKILL.md"
     ],
     "remoções": []
+  },
+  {
+    "tag": "0.6.22",
+    "object": "0f918af483f8fd7194660fcd2e8175e32457aa6e",
+    "sha": "abeb209c43eb9fff62ab078d48c16d8d11d6257c",
+    "inclusões": [],
+    "alterações": [
+      "references/performance-checklist.md",
+      "skills/accessibility-engineering/scripts/audit-a11y.sh",
+      "skills/ci-cd-and-automation/SKILL.md",
+      "skills/code-review-and-quality/references/shared/performance-checklist.md",
+      "skills/code-simplification/SKILL.md",
+      "skills/constraint-driven-development/SKILL.md",
+      "skills/constraint-driven-development/references/floor-guard.md",
+      "skills/debugging-and-error-recovery/SKILL.md",
+      "skills/frontend-ui-engineering/SKILL.md",
+      "skills/performance-optimization/references/shared/performance-checklist.md",
+      "skills/security-and-hardening/SKILL.md",
+      "skills/security-and-hardening/references/hardening-patterns.md",
+      "skills/shipping-and-launch/references/shared/performance-checklist.md",
+      "skills/test-driven-development/SKILL.md"
+    ],
+    "remoções": []
   }
 ]

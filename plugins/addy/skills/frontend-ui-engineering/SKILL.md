@@ -3,7 +3,7 @@ name: frontend-ui-engineering
 description: Builds production-quality, accessible, responsive user-facing UIs. Use when building or modifying interfaces and pages, creating components, implementing layouts, meeting WCAG accessibility requirements, managing state, or when the output needs to look and feel production-quality rather than AI-generated.
 ---
 
-<!-- ORIGINAL.md sha256=10ba3c1d75c9decbdfa08279ba9fee6e0262750475411b0b8130e84e6f7d4736 -->
+<!-- ORIGINAL.md sha256=61c733769a0af845fdb496bced5ee3e308d7e0491eec8d829b4a90e59b4b853c -->
 Original de Addy Osmani, licença MIT em ../../LICENSE.
 
 Primeira ação obrigatória: execute o leitor abaixo e aplique o original integral.
