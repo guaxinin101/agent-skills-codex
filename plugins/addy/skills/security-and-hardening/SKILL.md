@@ -3,7 +3,7 @@ name: security-and-hardening
 description: Hardens code against vulnerabilities. Use when auditing an input handler for vulnerabilities, when handling user input, authentication, data storage, or external integrations, or when checking a login flow is safe against the OWASP Top Ten. Use when building any feature that accepts untrusted data, manages user sessions or session cookies, or interacts with third-party services. Use when auditing dependencies for known vulnerabilities, triaging package-manager audit findings, or assessing supply-chain risk in a new package. Use when personal data or privacy compliance (GDPR, CCPA) is involved.
 ---
 
-<!-- ORIGINAL.md sha256=61eb8050566ffab5ab0f891c247cacae615f685b83f0d9e02283561761ea692b -->
+<!-- ORIGINAL.md sha256=a2b4fa196f1122f1102a03ef35729eb2c0fe54e9b161c657c6bba0ba138cab59 -->
 Original de Addy Osmani, licença MIT em ../../LICENSE.
 
 Primeira ação obrigatória: execute o leitor abaixo e aplique o original integral.

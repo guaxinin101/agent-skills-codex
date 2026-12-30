@@ -3,7 +3,7 @@ name: code-simplification
 description: Simplifies code for clarity. Use when refactoring code for clarity without changing behavior. Use when code works but is harder to read, maintain, or extend than it should be. Use when reviewing code that has accumulated unnecessary complexity. Use when asked to simplify, clean up, or reduce the nesting of a function or module that already works, even when the code is pasted inline and nothing else needs to change.
 ---
 
-<!-- ORIGINAL.md sha256=e13b433345e6bf425c3625442ac1b3507b371c18d7ea3e3db822da7a7f742a29 -->
+<!-- ORIGINAL.md sha256=da3d7cca5453e830f7822f31cb17d8ba7e41fd50cca1cb21e6395783cb36dcf3 -->
 Original de Addy Osmani, licença MIT em ../../LICENSE.
 
 Primeira ação obrigatória: execute o leitor abaixo e aplique o original integral.
